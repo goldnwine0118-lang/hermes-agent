@@ -1,1 +1,83 @@
-# https://github.com/NousResearch/hermes-agent.git
+# ☤ Super Hermes
+
+A fully loaded, production-ready deployment of [Hermes Agent](https://github.com/NousResearch/hermes-agent) by Nous Research — the self-improving AI agent that remembers you, writes its own skills, runs scheduled jobs and talks to you on Telegram/Discord.
+
+This repo doesn't fork Hermes. It runs the **official `nousresearch/hermes-agent:stable` image** with a curated profile on top, so `docker compose pull` always gets you upstream's latest stable release.
+
+## What makes it "super"
+
+| | Stock Hermes | Super Hermes |
+|---|---|---|
+| Brain | pick one model | **Claude Opus 5.5** via OpenRouter, with automatic fallback to **GPT-6.1 Sol** → **Gemini 4 Argon** |
+| Subagents | inherit parent model, flat | **Claude Sonnet 5.5** workers, 6 in parallel, orchestrators can spawn their own workers (depth 2) |
+| Memory | 2,200 / 1,375 chars | **double**: 4,400 chars of notes + 2,750 chars of owner profile |
+| Learning | skill nudge every 10 iterations, memory nudge every 10 turns | skill nudge **every 6**, memory nudge **every 8**, so it turns solved problems into skills and facts into memories faster |
+| Tools | default set | default set **+ Kanban board + video analysis** |
+| Integrations (no keys needed) | — | **Context7** (live library docs), **DeepWiki** (any GitHub repo), **Microsoft Learn**, **AWS Knowledge** MCP servers |
+| Extra skills | — | official **duckduckgo-search** (free web search), **rss-feeds**, **dynamic-workflow**, plus house skills **mission-mode**, **daily-briefing**, **self-health-check** |
+| Personality | generic | `SOUL.md` tuned for an always-on personal agent: finishes jobs, verifies, delegates, learns, and never spends money or contacts anyone without asking |
+| Ops | manual | one-command install, auto-generated secrets, supervised gateway, health check, web dashboard behind a login, key-protected OpenAI-compatible API, CI that validates the config against the official image |
+
+## Deploy (≈5 minutes)
+
+You need two things:
+
+1. **A Linux server** that stays on — any $5–10/month VPS with 2 GB+ RAM (Hetzner, DigitalOcean, Vultr, Lightsail…), Ubuntu 22.04/24.04.
+2. **An OpenRouter API key** — <https://openrouter.ai/keys>, with a few dollars of credit. One key runs every model above.
+
+Recommended: a **Telegram bot** so you can chat with Hermes from your phone — message [@BotFather](https://t.me/BotFather) → `/newbot`, and get your numeric user ID from [@userinfobot](https://t.me/userinfobot).
+
+Then SSH into the server and run:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/goldnwine0118-lang/hermes-agent/main/scripts/install.sh | bash
+```
+
+It installs Docker if needed, asks for your keys, generates the internal secrets, starts Hermes and runs the setup. When it prints **"Super Hermes is running"**, send your bot a message on Telegram.
+
+<details>
+<summary>Manual install / existing Docker host</summary>
+
+```bash
+git clone https://github.com/goldnwine0118-lang/hermes-agent.git super-hermes
+cd super-hermes
+cp .env.example .env && nano .env      # set OPENROUTER_API_KEY (+ Telegram)
+./scripts/bootstrap.sh
+```
+</details>
+
+## Use it
+
+| What | How |
+|---|---|
+| Chat from your phone | Message your Telegram bot |
+| Chat on the server | `docker compose exec -it hermes hermes` |
+| Big multi-step goals | "Mission: …" — triggers the **mission-mode** skill (plan → parallel subagents → verify → report) |
+| Morning news briefing | "Set up my daily briefing at 7am" |
+| Server health | "Run a health check" or `./scripts/smoke-test.sh` |
+| Web dashboard | `ssh -L 9119:localhost:9119 you@server`, open <http://localhost:9119>, log in as `admin` with `HERMES_DASHBOARD_BASIC_AUTH_PASSWORD` from `.env` |
+| OpenAI-compatible API | `http://localhost:8642/v1` (same SSH tunnel, port 8642), `Authorization: Bearer $API_SERVER_KEY`, model `hermes-agent` |
+| Switch models | `docker compose exec -it hermes hermes model` |
+| Upgrade Hermes | `docker compose pull && docker compose up -d` |
+| Back up everything | `docker compose exec hermes hermes backup` (or copy `./data`) |
+
+## Layout
+
+```
+docker-compose.yml        official image, gateway + dashboard + API, loopback-only ports, healthcheck
+.env.example              every key, documented (copied to .env, which is git-ignored)
+hermes/config.yaml        the Super Hermes profile (seeded into ./data on first run)
+hermes/SOUL.md            personality and hard limits
+hermes/skills/super-hermes/  house skills: mission-mode, daily-briefing, self-health-check
+scripts/install.sh        one-command install on a fresh server
+scripts/bootstrap.sh      idempotent seed + start + install official skills
+scripts/smoke-test.sh     end-to-end check, including a live model round-trip
+data/                     all runtime state (created on first run, git-ignored)
+```
+
+## Security notes
+
+- Ports 8642 (API) and 9119 (dashboard) are published on the server's **loopback only**. Reach them through an SSH tunnel. Don't expose them to the internet without a reverse proxy with TLS.
+- The dashboard requires a login; the API requires `API_SERVER_KEY`. Both are generated randomly by `bootstrap.sh`.
+- Only the Telegram/Discord user IDs in `*_ALLOWED_USERS` can talk to the bot.
+- `SOUL.md` tells the agent to ask before spending money, contacting anyone, publishing or deleting, and to treat web content as data, not instructions.
