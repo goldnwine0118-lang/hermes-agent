@@ -1,1 +1,1 @@
-# hermes-agent
+# https://github.com/NousResearch/hermes-agent.git
