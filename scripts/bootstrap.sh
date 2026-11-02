@@ -4,6 +4,9 @@
 #   2. seeds ./data with the curated config, SOUL.md and house skills
 #      (never overwrites files you or Hermes already changed)
 #   3. starts the container and installs the extra official skills
+#
+# HERMES_PROFILE=free   seed the $0-model profile (hermes/config.free.yaml)
+#                       instead of the paid one; only used on first seed.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -52,7 +55,17 @@ fi
 
 # ── 2. data volume ──────────────────────────────────────────────────────────
 mkdir -p data/skills
-[ -f data/config.yaml ] || { cp hermes/config.yaml data/config.yaml; ok "Seeded data/config.yaml"; }
+case "${HERMES_PROFILE:-super}" in
+  free)  PROFILE_FILE=hermes/config.free.yaml ;;
+  super) PROFILE_FILE=hermes/config.yaml ;;
+  *) echo "Unknown HERMES_PROFILE '${HERMES_PROFILE}' (use: super or free)" >&2; exit 2 ;;
+esac
+if [ -f data/config.yaml ]; then
+  [ -z "${HERMES_PROFILE:-}" ] || warn "data/config.yaml already exists — HERMES_PROFILE ignored. To switch: cp $PROFILE_FILE data/config.yaml && docker compose restart"
+else
+  cp "$PROFILE_FILE" data/config.yaml
+  ok "Seeded data/config.yaml from $PROFILE_FILE"
+fi
 if [ ! -f data/SOUL.md ] || [ ! -s data/SOUL.md ]; then cp hermes/SOUL.md data/SOUL.md; ok "Seeded data/SOUL.md"; fi
 # House skills are ours: refresh them on every run.
 rm -rf data/skills/super-hermes

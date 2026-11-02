@@ -5,6 +5,7 @@
 #
 # Optional environment overrides:
 #   INSTALL_DIR (default ~/super-hermes)   REPO_URL   BRANCH (default main)
+#   HERMES_PROFILE (super | free)
 #   OPENROUTER_API_KEY  TELEGRAM_BOT_TOKEN  TELEGRAM_ALLOWED_USERS  — skip the prompts
 set -euo pipefail
 
@@ -46,6 +47,14 @@ ask() {
   if [ -n "$secret" ]; then read -rsp "$prompt" value </dev/tty; echo; else read -rp "$prompt" value </dev/tty; fi
   export "$var=$value"
 }
+if [ -z "${HERMES_PROFILE:-}" ] && [ -r /dev/tty ] && [ ! -f data/config.yaml ]; then
+  echo "Choose a profile:"
+  echo "  1) super — Claude Opus 5.5 + paid fallbacks (best results, needs OpenRouter credit)"
+  echo "  2) free  — OpenRouter :free models (\$0, rate-limited, weaker on long tasks)"
+  read -rp "Profile [1/2, default 1]: " choice </dev/tty
+  case "$choice" in 2|free) HERMES_PROFILE=free ;; *) HERMES_PROFILE=super ;; esac
+  export HERMES_PROFILE
+fi
 ask OPENROUTER_API_KEY     "OpenRouter API key (https://openrouter.ai/keys): " secret
 ask TELEGRAM_BOT_TOKEN     "Telegram bot token from @BotFather (Enter to skip): " secret
 if [ -n "${TELEGRAM_BOT_TOKEN:-}" ]; then

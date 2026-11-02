@@ -21,16 +21,20 @@ jobs:
           cp .env.example .env
           docker compose config --quiet
 
-      - name: Hermes accepts the config (official stable image)
+      - name: Hermes accepts both profiles (official stable image)
         run: |
-          mkdir -p ci-data
-          cp hermes/config.yaml ci-data/config.yaml
-          out="$(docker run --rm -v "$PWD/ci-data:/opt/data" nousresearch/hermes-agent:stable config check 2>&1)"
-          echo "$out"
-          if echo "$out" | grep -E '⚠|✗'; then
-            echo "::error::hermes config check reported problems"
-            exit 1
-          fi
+          for profile in config.yaml config.free.yaml; do
+            echo "::group::$profile"
+            rm -rf ci-data && mkdir -p ci-data
+            cp "hermes/$profile" ci-data/config.yaml
+            out="$(docker run --rm -v "$PWD/ci-data:/opt/data" nousresearch/hermes-agent:stable config check 2>&1)"
+            echo "$out"
+            echo "::endgroup::"
+            if echo "$out" | grep -E '⚠|✗'; then
+              echo "::error file=hermes/$profile::hermes config check reported problems"
+              exit 1
+            fi
+          done
 
       - name: House skills have front matter
         run: |
