@@ -23,7 +23,7 @@ code="$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:${PORT}/v1/mode
 
 docker compose exec -T hermes hermes config get model.default 2>/dev/null | tail -1 | sed 's/^/  model: /'
 docker compose exec -T hermes hermes mcp list 2>/dev/null | grep -Eo '(context7|deepwiki|microsoft-learn|aws-knowledge)' | sort -u | tr '\n' ' ' | sed 's/^/  mcp: /'; echo
-docker compose exec -T hermes hermes skills list 2>/dev/null | grep -Eo '(self-health-check|daily-briefing|mission-mode|duckduckgo-search|rss-feeds|llm-wiki|dynamic-workflow)' | sort -u | tr '\n' ' ' | sed 's/^/  skills: /'; echo
+docker compose exec -T hermes hermes skills list 2>/dev/null | grep -Eo '(self-health-check|daily-briefing|mission-mode|contract-review|duckduckgo-search|rss-feeds|llm-wiki|dynamic-workflow)' | sort -u | tr '\n' ' ' | sed 's/^/  skills: /'; echo
 
 if [ -z "$(envval OPENROUTER_API_KEY)" ]; then
   note "OPENROUTER_API_KEY is empty — skipping the live model test"
