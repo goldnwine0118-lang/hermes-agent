@@ -14,7 +14,7 @@ This repo doesn't fork Hermes. It runs the **official `nousresearch/hermes-agent
 | Learning | skill nudge every 10 iterations, memory nudge every 10 turns | skill nudge **every 6**, memory nudge **every 8**, so it turns solved problems into skills and facts into memories faster |
 | Tools | default set | default set **+ Kanban board + video analysis** |
 | Integrations (no keys needed) | — | **Context7** (live library docs), **DeepWiki** (any GitHub repo), **Microsoft Learn**, **AWS Knowledge** MCP servers |
-| Extra skills | — | official **duckduckgo-search** (free web search), **rss-feeds**, **dynamic-workflow**, plus house skills **mission-mode**, **daily-briefing**, **self-health-check** |
+| Extra skills | — | official **duckduckgo-search** (free web search), **rss-feeds**, **dynamic-workflow**, plus house skills **mission-mode**, **daily-briefing**, **self-health-check**, **contract-review** (MIT, by [evolsb](https://github.com/evolsb/claude-legal-skill)) |
 | Personality | generic | `SOUL.md` tuned for an always-on personal agent: finishes jobs, verifies, delegates, learns, and never spends money or contacts anyone without asking |
 | Ops | manual | one-command install, auto-generated secrets, supervised gateway, health check, web dashboard behind a login, key-protected OpenAI-compatible API, CI that validates the config against the official image |
 
@@ -94,7 +94,7 @@ docker-compose.yml        official image, gateway + dashboard + API, loopback-on
 hermes/config.yaml        the Super Hermes profile (seeded into ./data on first run)
 hermes/config.free.yaml   the $0 profile (HERMES_PROFILE=free)
 hermes/SOUL.md            personality and hard limits
-hermes/skills/super-hermes/  house skills: mission-mode, daily-briefing, self-health-check
+hermes/skills/super-hermes/  house skills: mission-mode, daily-briefing, self-health-check, contract-review
 scripts/install.sh        one-command install on a fresh server
 scripts/bootstrap.sh      idempotent seed + start + install official skills
 scripts/smoke-test.sh     end-to-end check, including a live model round-trip
