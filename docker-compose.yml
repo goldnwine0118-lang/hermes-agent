@@ -1,0 +1,43 @@
+# Super Hermes — production deployment of Hermes Agent (official image).
+#
+#   ./scripts/bootstrap.sh        # first run: seeds ./data, generates secrets, starts
+#   docker compose up -d          # later starts
+#   docker compose pull && docker compose up -d   # upgrade Hermes
+#
+# All state (config, memories, skills, sessions, cron jobs) lives in ./data,
+# so the container can be replaced or upgraded without losing anything.
+services:
+  hermes:
+    image: ${HERMES_IMAGE:-nousresearch/hermes-agent:stable}
+    container_name: super-hermes
+    restart: unless-stopped
+    command: ["gateway", "run"]
+    env_file: .env
+    environment:
+      HERMES_UID: ${HERMES_UID:-10000}
+      HERMES_GID: ${HERMES_GID:-10000}
+      # Web dashboard, supervised next to the gateway. Username/password auth
+      # is required because it binds 0.0.0.0 inside the container.
+      HERMES_DASHBOARD: "1"
+      # OpenAI-compatible API server (http://localhost:8642/v1), key-protected.
+      API_SERVER_ENABLED: "true"
+      API_SERVER_HOST: 0.0.0.0
+    volumes:
+      - ./data:/opt/data
+    ports:
+      # Published on the host's loopback only. Reach them from your laptop with
+      #   ssh -L 9119:localhost:9119 -L 8642:localhost:8642 user@your-server
+      # Never expose these ports to the internet without a reverse proxy + TLS.
+      - "127.0.0.1:${HERMES_API_PORT:-8642}:8642"
+      - "127.0.0.1:${HERMES_DASHBOARD_PORT:-9119}:9119"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8642/health >/dev/null || exit 1"]
+      interval: 60s
+      timeout: 10s
+      start_period: 120s
+      retries: 3
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "5"

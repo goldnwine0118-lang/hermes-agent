@@ -1,0 +1,98 @@
+# =============================================================================
+# Super Hermes — FREE profile ($0 model cost)
+# =============================================================================
+# Same tools, skills, memory and MCP servers as config.yaml, but every model
+# is an OpenRouter ":free" variant. You still need an OPENROUTER_API_KEY, but
+# the OpenRouter account needs no credit. Free models are rate-limited per
+# day and weaker than the paid profile on long, complex tasks.
+#
+# Free models come and go. If one stops working, pick another with
+#   docker compose exec -it hermes hermes model
+# Selected with HERMES_PROFILE=free when running scripts/bootstrap.sh
+# (or copy this file over data/config.yaml and restart).
+# (_config_version is left out on purpose: Hermes stamps it on first start.)
+
+# ── Brain ───────────────────────────────────────────────────────────────────
+model:
+  provider: openrouter
+  default: minimax/minimax-m3:free
+
+# Tried in order when the primary free model is rate-limited or down.
+fallback_providers:
+  - provider: openrouter
+    model: z-ai/glm-5.2:free
+  - provider: openrouter
+    model: nvidia/nemotron-3-super-120b-a12b:free
+
+# ── Delegation ──────────────────────────────────────────────────────────────
+# Kept small: free models have tight per-minute limits, so many parallel
+# children would mostly hit rate limits.
+delegation:
+  provider: openrouter
+  model: z-ai/glm-5.2:free
+  max_concurrent_children: 2
+  max_spawn_depth: 1
+
+# ── Learning loop ───────────────────────────────────────────────────────────
+# Double the default memory budget and nudge the agent to save memories and
+# create skills more often than stock Hermes.
+memory:
+  memory_enabled: true
+  user_profile_enabled: true
+  memory_char_limit: 4400
+  user_char_limit: 2750
+  nudge_interval: 8
+
+skills:
+  creation_nudge_interval: 6
+
+agent:
+  max_turns: 300
+
+code_execution:
+  timeout: 600
+  max_tool_calls: 100
+
+# ── Tools ───────────────────────────────────────────────────────────────────
+# Everything stock Hermes enables, plus kanban and video analysis.
+# Messaging platforms use their hermes-<platform> presets.
+platform_toolsets:
+  cli:
+    - browser
+    - clarify
+    - code_execution
+    - computer_use
+    - connections
+    - cronjob
+    - delegation
+    - file
+    - image_gen
+    - kanban
+    - memory
+    - session_search
+    - skills
+    - terminal
+    - todo
+    - tts
+    - video
+    - vision
+    - web
+
+# ── MCP servers ─────────────────────────────────────────────────────────────
+# Nous-approved catalog servers that need no account or API key.
+mcp_servers:
+  context7:          # up-to-date library docs and code examples
+    url: https://mcp.context7.com/mcp
+    enabled: true
+  deepwiki:          # ask questions about any public GitHub repo
+    url: https://mcp.deepwiki.com/mcp
+    enabled: true
+  microsoft-learn:   # Microsoft / Azure documentation
+    url: https://learn.microsoft.com/api/mcp
+    enabled: true
+  aws-knowledge:     # AWS documentation and best practices
+    url: https://knowledge-mcp.global.api.aws
+    enabled: true
+    tools:
+      exclude:
+        - aws___retrieve_skill
