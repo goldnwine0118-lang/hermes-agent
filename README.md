@@ -58,6 +58,13 @@ Then SSH into the server and run:
 curl -fsSL https://raw.githubusercontent.com/goldnwine0118-lang/hermes-agent/main/scripts/install.sh | bash
 ```
 
+> **Private repo?** `raw.githubusercontent.com` can't serve private files, so clone first (GitHub asks you to sign in), then run the installer from the checkout:
+>
+> ```bash
+> git clone https://github.com/goldnwine0118-lang/hermes-agent.git ~/super-hermes
+> ~/super-hermes/scripts/install.sh
+> ```
+
 It installs Docker if needed, asks for your keys, generates the internal secrets, starts Hermes and runs the setup. When it prints **"Super Hermes is running"**, send your bot a message on Telegram.
 
 <details>

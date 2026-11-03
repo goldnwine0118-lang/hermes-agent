@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 # One-command Super Hermes install for a fresh Linux server (Ubuntu/Debian).
 #
-#   curl -fsSL https://raw.githubusercontent.com/goldnwine0118-lang/hermes-agent/main/scripts/install.sh | bash
+#   Public repo:   curl -fsSL https://raw.githubusercontent.com/goldnwine0118-lang/hermes-agent/main/scripts/install.sh | bash
+#   Private repo:  git clone https://github.com/goldnwine0118-lang/hermes-agent.git ~/super-hermes
+#                  ~/super-hermes/scripts/install.sh
+#   (run from inside a checkout, it uses that checkout instead of cloning)
 #
 # Optional environment overrides:
 #   INSTALL_DIR (default ~/super-hermes)   REPO_URL   BRANCH (default main)
@@ -12,6 +15,13 @@ set -euo pipefail
 REPO_URL="${REPO_URL:-https://github.com/goldnwine0118-lang/hermes-agent.git}"
 BRANCH="${BRANCH:-main}"
 INSTALL_DIR="${INSTALL_DIR:-$HOME/super-hermes}"
+
+# Started from inside a checkout (e.g. after cloning a private repo): use it.
+SELF_DIR="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" 2>/dev/null && pwd || true)"
+if [ -n "$SELF_DIR" ] && [ -f "$SELF_DIR/../docker-compose.yml" ] && [ -f "$SELF_DIR/bootstrap.sh" ]; then
+  INSTALL_DIR="$(cd "$SELF_DIR/.." && pwd)"
+  USE_CHECKOUT=1
+fi
 
 SUDO=""
 [ "$(id -u)" = "0" ] || SUDO="sudo"
@@ -31,7 +41,9 @@ fi
 command -v git >/dev/null 2>&1 || { $SUDO apt-get update -qq && $SUDO apt-get install -y -qq git; }
 
 # ── Code ────────────────────────────────────────────────────────────────────
-if [ -d "$INSTALL_DIR/.git" ]; then
+if [ "${USE_CHECKOUT:-0}" = "1" ]; then
+  echo "→ Using this checkout: $INSTALL_DIR"
+elif [ -d "$INSTALL_DIR/.git" ]; then
   git -C "$INSTALL_DIR" pull --ff-only
 else
   git clone --depth 1 --branch "$BRANCH" "$REPO_URL" "$INSTALL_DIR"
@@ -39,15 +51,18 @@ fi
 cd "$INSTALL_DIR"
 
 # ── Keys (prompted only when a terminal is attached) ───────────────────────
+# /dev/tty can exist without a controlling terminal (cron, CI, ssh -T):
+# only prompt when it can actually be opened.
+have_tty() { { : </dev/tty; } 2>/dev/null; }
 ask() {
   local var="$1" prompt="$2" secret="${3:-}"
-  if [ -n "${!var:-}" ] || [ ! -r /dev/tty ]; then return; fi
+  if [ -n "${!var:-}" ] || ! have_tty; then return; fi
   if [ -f .env ] && grep -qE "^${var}=.+" .env; then return; fi
   local value
   if [ -n "$secret" ]; then read -rsp "$prompt" value </dev/tty; echo; else read -rp "$prompt" value </dev/tty; fi
   export "$var=$value"
 }
-if [ -z "${HERMES_PROFILE:-}" ] && [ -r /dev/tty ] && [ ! -f data/config.yaml ]; then
+if [ -z "${HERMES_PROFILE:-}" ] && have_tty && [ ! -f data/config.yaml ]; then
   echo "Choose a profile:"
   echo "  1) super — Claude Opus 5.5 + paid fallbacks (best results, needs OpenRouter credit)"
   echo "  2) free  — OpenRouter :free models (\$0, rate-limited, weaker on long tasks)"
