@@ -23,18 +23,30 @@ jobs:
 
       - name: Hermes accepts both profiles (official stable image)
         run: |
+          # Each profile gets its own fresh data dir: the container runs as root
+          # and leaves root-owned files behind, which the runner user cannot
+          # delete, so reusing one dir aborted the second profile silently.
+          # The exit code is captured instead of tripping `set -e`, so the
+          # check's own output is always printed.
+          status=0
           for profile in config.yaml config.free.yaml; do
+            dir="$RUNNER_TEMP/hermes-${profile%.yaml}"
+            mkdir -p "$dir"
+            cp "hermes/$profile" "$dir/config.yaml"
             echo "::group::$profile"
-            rm -rf ci-data && mkdir -p ci-data
-            cp "hermes/$profile" ci-data/config.yaml
-            out="$(docker run --rm -v "$PWD/ci-data:/opt/data" nousresearch/hermes-agent:stable config check 2>&1)"
+            rc=0
+            out="$(docker run --rm -v "$dir:/opt/data" nousresearch/hermes-agent:stable config check 2>&1)" || rc=$?
             echo "$out"
             echo "::endgroup::"
-            if echo "$out" | grep -E '⚠|✗'; then
+            if [ "$rc" -ne 0 ]; then
+              echo "::error file=hermes/$profile::hermes config check exited with status $rc"
+              status=1
+            elif echo "$out" | grep -E '⚠|✗'; then
               echo "::error file=hermes/$profile::hermes config check reported problems"
-              exit 1
+              status=1
             fi
           done
+          exit "$status"
 
       - name: House skills have front matter
         run: |
