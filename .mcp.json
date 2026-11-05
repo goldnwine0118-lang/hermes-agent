@@ -1,0 +1,24 @@
+{
+  "mcpServers": {
+    "playwright": {
+      "command": "bash",
+      "args": [".claude/mcp/run.sh", "playwright"]
+    },
+    "memory": {
+      "command": "bash",
+      "args": [".claude/mcp/run.sh", "memory"]
+    },
+    "sequential-thinking": {
+      "command": "bash",
+      "args": [".claude/mcp/run.sh", "sequential-thinking"]
+    },
+    "time": {
+      "command": "bash",
+      "args": [".claude/mcp/run.sh", "time"]
+    },
+    "duckdb": {
+      "command": "bash",
+      "args": [".claude/mcp/run.sh", "duckdb"]
+    }
+  }
+}

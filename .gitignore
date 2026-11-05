@@ -1,2 +1,6 @@
 data/
 .env
+
+# Claude Code: data lokal server MCP
+.memori/
+.playwright-mcp/
