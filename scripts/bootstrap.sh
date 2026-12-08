@@ -35,10 +35,10 @@ set_env() {
 
 # ── 1. secrets ──────────────────────────────────────────────────────────────
 if [ ! -f .env ]; then
-  cp .env.example .env
-  chmod 600 .env
+  install -m 600 .env.example .env
   ok "Created .env"
 fi
+chmod 600 .env
 # Values passed in the environment (e.g. by install.sh) fill empty slots.
 for key in OPENROUTER_API_KEY TELEGRAM_BOT_TOKEN TELEGRAM_ALLOWED_USERS TELEGRAM_HOME_CHANNEL; do
   if [ -n "${!key:-}" ]; then set_env "$key" "${!key}"; fi
@@ -87,13 +87,14 @@ docker compose up -d
 
 say "Waiting for the gateway to come up…"
 for _ in $(seq 1 60); do
-  if docker compose exec -T hermes curl -fsS http://127.0.0.1:8642/health >/dev/null 2>&1; then break; fi
+  if docker compose exec -T hermes curl --max-time 3 -fsS http://127.0.0.1:8642/health >/dev/null 2>&1; then break; fi
   sleep 3
 done
-if docker compose exec -T hermes curl -fsS http://127.0.0.1:8642/health >/dev/null 2>&1; then
+if docker compose exec -T hermes curl --max-time 3 -fsS http://127.0.0.1:8642/health >/dev/null 2>&1; then
   ok "Gateway is healthy"
 else
-  warn "Gateway did not answer /health yet — check: docker compose logs -f"
+  echo "Gateway failed its health check. Inspect: docker compose logs hermes" >&2
+  exit 1
 fi
 
 # Official optional skills that need no extra API keys.

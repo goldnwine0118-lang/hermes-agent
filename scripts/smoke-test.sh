@@ -39,6 +39,10 @@ case "$code" in
 esac
 
 [ -n "$KEY" ] || fail "API_SERVER_KEY is empty in .env"
+curl --max-time 10 -fsS -H "Authorization: Bearer ${KEY}" \
+  "http://127.0.0.1:${PORT}/v1/models" >/dev/null \
+  || fail "configured API key could not list models"
+pass "configured API key can list models"
 
 model="$(docker compose exec -T hermes hermes config get model.default 2>/dev/null | tail -1)" \
   || fail "could not read the configured model"
@@ -55,7 +59,7 @@ skills_output="$(docker compose exec -T hermes hermes skills list 2>/dev/null)" 
 skills="$(printf '%s\n' "$skills_output" | grep -Eo '(self-health-check|daily-briefing|mission-mode|contract-review|duckduckgo-search|rss-feeds|llm-wiki|dynamic-workflow)' | sort -u | tr '\n' ' ' || true)"
 printf '  skills: %s\n' "${skills:-none detected}"
 for required_skill in self-health-check daily-briefing mission-mode contract-review; do
-  printf '%s\n' "$skills_output" | grep -Fq "$required_skill" \
+  grep -Fq "$required_skill" <<<"$skills_output" \
     || fail "required Super Hermes skill '$required_skill' is not visible to Hermes"
 done
 pass "all four Super Hermes skills are visible"
