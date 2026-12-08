@@ -66,8 +66,12 @@ if [ -z "${HERMES_PROFILE:-}" ] && have_tty && [ ! -f data/config.yaml ]; then
   echo "Choose a profile:"
   echo "  1) super — Claude Opus 5.5 + paid fallbacks (best results, needs OpenRouter credit)"
   echo "  2) free  — OpenRouter :free models (\$0, rate-limited, weaker on long tasks)"
-  read -rp "Profile [1/2, default 1]: " choice </dev/tty
-  case "$choice" in 2|free) HERMES_PROFILE=free ;; *) HERMES_PROFILE=super ;; esac
+  read -rp "Profile [1/2, default 2]: " choice </dev/tty
+  case "$choice" in
+    1|super) HERMES_PROFILE=super ;;
+    ""|2|free) HERMES_PROFILE=free ;;
+    *) echo "Unknown profile. Choose 1 (super) or 2 (free)." >&2; exit 2 ;;
+  esac
   export HERMES_PROFILE
 fi
 ask OPENROUTER_API_KEY     "OpenRouter API key (https://openrouter.ai/keys): " secret

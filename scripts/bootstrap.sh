@@ -5,8 +5,8 @@
 #      (never overwrites files you or Hermes already changed)
 #   3. starts the container and installs the extra official skills
 #
-# HERMES_PROFILE=free   seed the $0-model profile (hermes/config.free.yaml)
-#                       instead of the paid one; only used on first seed.
+# New installs use the free model profile. Set HERMES_PROFILE=super to opt
+# into paid models on first seed. Existing configuration takes precedence.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -55,7 +55,7 @@ fi
 
 # ── 2. data volume ──────────────────────────────────────────────────────────
 mkdir -p data/skills
-case "${HERMES_PROFILE:-super}" in
+case "${HERMES_PROFILE:-free}" in
   free)  PROFILE_FILE=hermes/config.free.yaml ;;
   super) PROFILE_FILE=hermes/config.yaml ;;
   *) echo "Unknown HERMES_PROFILE '${HERMES_PROFILE}' (use: super or free)" >&2; exit 2 ;;

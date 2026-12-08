@@ -2,7 +2,7 @@
 # Super Hermes — FREE profile ($0 model cost)
 # =============================================================================
 # Same tools, skills, memory and MCP servers as config.yaml, but every model
-# is an OpenRouter ":free" variant. You still need an OPENROUTER_API_KEY, but
+# uses OpenRouter’s free router or a :free model. You need an OPENROUTER_API_KEY, but
 # the OpenRouter account needs no credit. Free models are rate-limited per
 # day and weaker than the paid profile on long, complex tasks.
 #
@@ -15,7 +15,7 @@
 # ── Brain ───────────────────────────────────────────────────────────────────
 model:
   provider: openrouter
-  default: minimax/minimax-m3:free
+  default: openrouter/free
 
 # Tried in order when the primary free model is rate-limited or down.
 fallback_providers:
@@ -29,9 +29,35 @@ fallback_providers:
 # children would mostly hit rate limits.
 delegation:
   provider: openrouter
-  model: z-ai/glm-5.2:free
-  max_concurrent_children: 2
+  model: openrouter/free
+  max_concurrent_children: 1
   max_spawn_depth: 1
+
+# Side tasks have their own model defaults in Hermes.
+auxiliary:
+  vision:
+    provider: openrouter
+    model: openrouter/free
+  web_extract:
+    provider: openrouter
+    model: openrouter/free
+  compression:
+    provider: openrouter
+    model: openrouter/free
+  session_search:
+    provider: openrouter
+    model: openrouter/free
+  background_review:
+    provider: openrouter
+    model: openrouter/free
+  curator:
+    provider: openrouter
+    model: openrouter/free
+  tts_audio_tags:
+    provider: openrouter
+    model: openrouter/free
+  title_generation:
+    enabled: false
 
 # ── Learning loop ───────────────────────────────────────────────────────────
 # Double the default memory budget and nudge the agent to save memories and
@@ -47,7 +73,7 @@ skills:
   creation_nudge_interval: 6
 
 agent:
-  max_turns: 300
+  max_turns: 24
 
 code_execution:
   timeout: 600
