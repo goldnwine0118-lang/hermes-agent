@@ -69,5 +69,5 @@ jobs:
           code="$(curl -sS -o /dev/null -w '%{http_code}' http://127.0.0.1:8642/v1/models)"
           [[ "$code" == 401 || "$code" == 403 ]]
           curl -fsS -H "Authorization: Bearer $key" http://127.0.0.1:8642/v1/models >/dev/null
-          docker exec hosted python -c 'import yaml; c = yaml.safe_load(open("/opt/data/config.yaml")); assert c["model"]["default"] == "openrouter/free"'
+          docker exec hosted hermes config get model.default | grep -F 'openrouter/free'
           docker exec hosted test -s /opt/data/skills/super-hermes/mission-mode/SKILL.md
