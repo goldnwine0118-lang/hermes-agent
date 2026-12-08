@@ -41,7 +41,8 @@ jobs:
             if [ "$rc" -ne 0 ]; then
               echo "::error file=hermes/$profile::hermes config check exited with status $rc"
               status=1
-            elif echo "$out" | grep -E '⚠|✗'; then
+            # This upstream image notice precedes the configuration report.
+            elif grep -Fxv '⚠ install out of sync (pnpm: not installed or outdated) — this docker-managed install must rebuild the artifact to fix' <<<"$out" | grep -E '⚠|✗'; then
               echo "::error file=hermes/$profile::hermes config check reported problems"
               status=1
             fi
@@ -54,3 +55,19 @@ jobs:
             head -1 "$f" | grep -qx -- '---' || { echo "::error file=$f::missing front matter"; exit 1; }
             grep -q '^name: ' "$f" && grep -q '^description: ' "$f" || { echo "::error file=$f::name/description required"; exit 1; }
           done
+
+      - name: Start the hosted image and verify its API and profile
+        timeout-minutes: 10
+        run: |
+          docker build -t super-hermes:test .
+          key="$(openssl rand -hex 32)"
+          docker run -d --name hosted -p 127.0.0.1:8642:8642 \
+            -e API_SERVER_ENABLED=true -e API_SERVER_HOST=0.0.0.0 \
+            -e API_SERVER_KEY="$key" super-hermes:test
+          curl --retry 45 --retry-delay 3 --retry-all-errors --max-time 4 \
+            -fsS http://127.0.0.1:8642/health >/dev/null
+          code="$(curl -sS -o /dev/null -w '%{http_code}' http://127.0.0.1:8642/v1/models)"
+          [[ "$code" == 401 || "$code" == 403 ]]
+          curl -fsS -H "Authorization: Bearer $key" http://127.0.0.1:8642/v1/models >/dev/null
+          docker exec hosted grep -F 'minimax/minimax-m3:free' /opt/data/config.yaml
+          docker exec hosted test -s /opt/data/skills/super-hermes/mission-mode/SKILL.md

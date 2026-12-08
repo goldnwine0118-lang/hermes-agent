@@ -1,0 +1,28 @@
+services:
+  - type: pserv
+    name: super-hermes
+    runtime: docker
+    region: singapore
+    plan: 1c-2g
+    autoDeployTrigger: checksPass
+    disk:
+      name: hermes-data
+      mountPath: /opt/data
+      sizeGB: 5
+    envVars:
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: API_SERVER_ENABLED
+        value: "true"
+      - key: API_SERVER_HOST
+        value: "0.0.0.0"
+      - key: API_SERVER_KEY
+        generateValue: true
+      - key: HERMES_DASHBOARD
+        value: "1"
+      - key: HERMES_DASHBOARD_BASIC_AUTH_USERNAME
+        value: admin
+      - key: HERMES_DASHBOARD_BASIC_AUTH_PASSWORD
+        generateValue: true
+      - key: HERMES_DASHBOARD_BASIC_AUTH_SECRET
+        generateValue: true

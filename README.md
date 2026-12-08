@@ -78,6 +78,10 @@ cp .env.example .env && nano .env      # set OPENROUTER_API_KEY (+ Telegram)
 ```
 </details>
 
+## Deploy on Render
+
+Open the [Render Blueprint](https://dashboard.render.com/blueprint/new?repo=https://github.com/goldnwine0118-lang/hermes-agent), enter the Hermes OpenRouter key, and review the recurring charges before applying. The Blueprint creates a private service in Singapore with 2 GB RAM and a 5 GB disk at `/opt/data`. The hosted image seeds the free model profile and the house skills on first boot. For an interactive session, open the service's Render Shell and run `hermes`.
+
 ## Use it
 
 | What | How |
