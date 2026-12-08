@@ -20,14 +20,14 @@ This repo doesn't fork Hermes. It runs the **official `nousresearch/hermes-agent
 
 ## Free mode ($0)
 
-Don't want to pay for models? Pick the **free** profile when the installer asks, or set `HERMES_PROFILE=free`. It keeps every tool, skill, MCP server and the memory upgrades, and swaps the models for OpenRouter's `:free` variants:
+New installs default to the **free** profile. The main agent, subagent and common auxiliary tasks use OpenRouter's free models router. Chat uses up to 24 agent iterations per turn. Automatic session titles are disabled to save requests. Choose `HERMES_PROFILE=super` to use the paid profile on a new install.
 
 | | Super (paid) | Free |
 |---|---|---|
-| Brain | Claude Opus 5.5 | **MiniMax M3** (`minimax/minimax-m3:free`) |
+| Brain | Claude Opus 5.5 | OpenRouter free models router (`openrouter/free`) |
 | Fallbacks | GPT-6.1 Sol → Gemini 4 Argon | **GLM 5.2** → **Nemotron 3 Super** (`:free`) |
-| Subagents | Sonnet 5.5, 6 parallel, depth 2 | GLM 5.2 `:free`, 2 parallel, depth 1 |
-| Cost | pay per token | $0 — OpenRouter account needs no credit |
+| Subagents | Sonnet 5.5, 6 parallel, depth 2 | `openrouter/free`, one active child, depth 1 |
+| Model cost | pay per token | Free routing for the configured models. Hosting and separately enabled external services have their own pricing. |
 | Limits | your budget | OpenRouter's daily/per-minute caps on free models; noticeably weaker on long, complex tasks |
 
 You still need an OpenRouter API key (free account). Free models come and go: if one stops answering, run `docker compose exec -it hermes hermes model` and pick another `:free` model.
@@ -47,7 +47,7 @@ docker compose restart
 
 You need two things:
 
-1. **A Linux server** that stays on — any $5–10/month VPS with 2 GB+ RAM (Hetzner, DigitalOcean, Vultr, Lightsail…), Ubuntu 22.04/24.04.
+1. **A Linux machine** with at least 2 GB RAM and Docker. Use a PC you already own to avoid a monthly hosting bill. Keep it on when you need Hermes to run scheduled jobs or answer messages.
 2. **An OpenRouter API key** — <https://openrouter.ai/keys>. For the super profile add a few dollars of credit (one key runs every model above); the [free profile](#free-mode-0) needs no credit.
 
 Recommended: a **Telegram bot** so you can chat with Hermes from your phone — message [@BotFather](https://t.me/BotFather) → `/newbot`, and get your numeric user ID from [@userinfobot](https://t.me/userinfobot).
@@ -102,7 +102,7 @@ Open the [Render Blueprint](https://dashboard.render.com/blueprint/new?repo=http
 ```
 docker-compose.yml        official image, gateway + dashboard + API, loopback-only ports, healthcheck
 .env.example              every key, documented (copied to .env, which is git-ignored)
-hermes/config.yaml        the Super Hermes profile (seeded into ./data on first run)
+hermes/config.yaml        opt-in paid Super Hermes profile
 hermes/config.free.yaml   the $0 profile (HERMES_PROFILE=free)
 hermes/SOUL.md            personality and hard limits
 hermes/skills/super-hermes/  house skills: mission-mode, daily-briefing, self-health-check, contract-review
