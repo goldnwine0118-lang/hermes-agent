@@ -1,0 +1,9 @@
+**
+!Dockerfile
+!hermes/
+!hermes/config.free.yaml
+!hermes/SOUL.md
+!hermes/skills/
+!hermes/skills/**
+!osint/
+!osint/hermes-osint

@@ -2,13 +2,18 @@
 #
 #   ./scripts/bootstrap.sh        # first run: seeds ./data, generates secrets, starts
 #   docker compose up -d          # later starts
-#   docker compose pull && docker compose up -d   # upgrade Hermes
+#   docker compose build --pull && docker compose up -d --no-build   # upgrade Hermes
 #
 # All state (config, memories, skills, sessions, cron jobs) lives in ./data,
 # so the container can be replaced or upgraded without losing anything.
 services:
   hermes:
-    image: ${HERMES_IMAGE:-nousresearch/hermes-agent:stable}
+    image: super-hermes-osint:local
+    pull_policy: build
+    build:
+      context: .
+      args:
+        HERMES_IMAGE: ${HERMES_IMAGE:-nousresearch/hermes-agent:stable}
     container_name: super-hermes
     restart: unless-stopped
     command: ["gateway", "run"]

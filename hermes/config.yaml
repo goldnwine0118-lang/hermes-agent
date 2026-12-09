@@ -79,6 +79,13 @@ platform_toolsets:
 # ── MCP servers ─────────────────────────────────────────────────────────────
 # Nous-approved catalog servers that need no account or API key.
 mcp_servers:
+  osm:
+    command: /opt/osint/node
+    args: ["/opt/osint/npm/node_modules/osm-mcp/dist/index.js"]
+    env:
+      OSM_ALLOW_TOOLS: essential
+      OSM_USER_AGENT: "Super-Hermes/1.0 (+https://github.com/goldnwine0118-lang/hermes-agent)"
+    enabled: true
   context7:          # up-to-date library docs and code examples
     url: https://mcp.context7.com/mcp
     enabled: true
