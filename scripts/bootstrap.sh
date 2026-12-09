@@ -73,17 +73,12 @@ cp -R hermes/skills/super-hermes data/skills/super-hermes
 ok "Installed Super Hermes house skills"
 
 # ── 3. start ────────────────────────────────────────────────────────────────
-say "Pulling and starting Hermes (first pull is ~1 GB)…"
-if ! docker compose pull --quiet; then
-  # Docker Hub rate limits are common on shared IPs; a cached image is fine.
-  if docker image inspect "${HERMES_IMAGE:-nousresearch/hermes-agent:stable}" >/dev/null 2>&1; then
-    warn "Pull failed — using the image already on this machine"
-  else
-    echo "Could not pull the Hermes image. Retry in a few minutes, or run: docker login" >&2
-    exit 1
-  fi
+say "Building Hermes with the OSINT integrations…"
+if ! docker compose build --pull hermes; then
+  warn "Retrying the build with locally cached base images"
+  docker compose build hermes
 fi
-docker compose up -d
+docker compose up -d --no-build
 
 say "Waiting for the gateway to come up…"
 for _ in $(seq 1 60); do

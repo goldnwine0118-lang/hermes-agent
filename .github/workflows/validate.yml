@@ -57,7 +57,7 @@ jobs:
           done
 
       - name: Start the hosted image and verify its API and profile
-        timeout-minutes: 10
+        timeout-minutes: 20
         run: |
           docker build -t super-hermes:test .
           key="$(openssl rand -hex 32)"
@@ -71,3 +71,10 @@ jobs:
           curl -fsS -H "Authorization: Bearer $key" http://127.0.0.1:8642/v1/models >/dev/null
           docker exec hosted hermes config get model.default | grep -F 'openrouter/free'
           docker exec hosted test -s /opt/data/skills/super-hermes/mission-mode/SKILL.md
+          docker exec hosted hermes-osint check
+          docker exec -i hosted hermes-osint phone <<< '081234567890'
+          docker exec -i hosted hermes-osint nik-format <<< '0000000000000000'
+          docker exec hosted test -s /opt/data/skills/super-hermes/osint/SKILL.md
+          docker exec hosted hermes config get mcp_servers.osm.command | grep -F '/opt/osint/node'
+          docker cp osint/test_integrations.py hosted:/tmp/test_integrations.py
+          timeout 60 docker exec hosted /opt/osint/venv/bin/python /tmp/test_integrations.py

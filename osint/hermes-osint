@@ -1,0 +1,125 @@
+#!/opt/osint/venv/bin/python
+"""Read-only OSINT tools used by the Hermes OSINT skill."""
+import argparse
+from datetime import datetime, timezone
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+import phonenumbers
+from phonenumbers import carrier
+import requests
+from gdeltdoc import Filters, GdeltDoc
+from urllib.parse import urlsplit
+
+
+def setting(key):
+    value = os.environ.get(key)
+    if not value:
+        raise ValueError(f"Konfigurasi {key} diperlukan.")
+    return value
+
+
+def get_service(service, path, params):
+    base = setting(service + "_URL")
+    url = urlsplit(base)
+    if url.username or url.password or url.query or url.fragment or not url.hostname:
+        raise ValueError("Alamat layanan tidak valid.")
+    if url.scheme != "https" and not (
+        url.scheme == "http" and url.hostname in {"localhost", "127.0.0.1", "::1"}
+    ):
+        raise ValueError("Gunakan HTTPS untuk layanan di luar loopback.")
+    token = os.environ.get(service + "_TOKEN")
+    headers = {"Authorization": "Bearer " + token} if token else {}
+    response = requests.get(base.rstrip("/") + path, params=params, headers=headers,
+                            timeout=(4, 15), allow_redirects=False)
+    if response.status_code != 200:
+        raise ValueError(f"{service} mengembalikan HTTP {response.status_code}.")
+    return response.json()
+
+
+def own_device():
+    user, device = setting("OWNTRACKS_USER"), setting("OWNTRACKS_DEVICE")
+    if not all(re.fullmatch(r"[A-Za-z0-9_-]+", x) for x in (user, device)):
+        raise ValueError("Identitas perangkat tidak valid.")
+    records = get_service("OWNTRACKS", "/api/0/last", {
+        "user": user, "device": device, "fields": "username,device,lat,lon,tst"
+    })
+    for record in records:
+        if record.get("username") == user and record.get("device") == device:
+            lat, lon = float(record["lat"]), float(record["lon"])
+            if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+                raise ValueError("Koordinat tidak valid.")
+            return {"latitude": lat, "longitude": lon,
+                    "reported_at": datetime.fromtimestamp(record["tst"], timezone.utc).isoformat()}
+    raise ValueError("Belum ada posisi dari perangkat yang dikonfigurasi.")
+
+
+def refine():
+    project = setting("OPENREFINE_PROJECT")
+    if not re.fullmatch(r"[0-9]+", project):
+        raise ValueError("ID proyek OpenRefine harus numerik.")
+    params = {"project": project}
+    model = get_service("OPENREFINE", "/command/core/get-models", params)
+    columns = model["columnModel"]["columns"]
+    rows = get_service("OPENREFINE", "/command/core/get-rows", {**params, "start": 0, "limit": 10})
+    return {"project": project, "rows": [
+        {col["name"]: row["cells"][idx].get("v") for col in columns
+         if 0 <= (idx := col["cellIndex"]) < len(row["cells"]) and row["cells"][idx]}
+        for row in rows["rows"][:10]
+    ]}
+
+
+def run(args):
+    if args.action == "check":
+        return {"exiftool": subprocess.check_output(["exiftool", "-ver"], text=True).strip(),
+                "phonenumbers": phonenumbers.__version__}
+    if args.action == "phone":
+        raw = sys.stdin.readline(128).strip()
+        number = phonenumbers.parse(raw, "ID")
+        return {"e164": phonenumbers.format_number(number, phonenumbers.PhoneNumberFormat.E164),
+                "valid_numbering_plan": phonenumbers.is_valid_number(number),
+                "region": phonenumbers.region_code_for_number(number),
+                "original_carrier": carrier.name_for_number(number, "en") or None}
+    if args.action == "nik-format":
+        return {"format_16_digit_ascii": bool(re.fullmatch(r"[0-9]{16}", sys.stdin.readline().strip())),
+                "identity_verified": False}
+    if args.action == "photo":
+        path = Path(args.file).resolve(strict=True)
+        if not path.is_file():
+            raise ValueError("Masukan harus berupa berkas.")
+        output = subprocess.check_output(["exiftool", "-j", "-n", "-GPSLatitude", "-GPSLongitude",
+                                          "-DateTimeOriginal", "-OffsetTimeOriginal", str(path)],
+                                         text=True, timeout=20)
+        record = json.loads(output)[0]
+        record.pop("SourceFile", None)
+        return record
+    if args.action == "news":
+        if not re.fullmatch(r"[\w .,'-]{2,120}", args.query):
+            raise ValueError("Masukkan kata kunci atau nama tempat (2–120 karakter).")
+        articles = GdeltDoc().article_search(Filters(keyword=args.query, timespan="7d", num_records=10))
+        fields = ["title", "url", "seendate", "sourcecountry"]
+        return articles.filter(items=fields).head(10).to_dict(orient="records")
+    if args.action == "refine":
+        return refine()
+    return own_device()
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    sub = parser.add_subparsers(dest="action", required=True)
+    for name in ("check", "phone", "nik-format", "refine", "own-device"):
+        sub.add_parser(name)
+    sub.add_parser("news").add_argument("query")
+    sub.add_parser("photo").add_argument("file")
+    try:
+        print(json.dumps(run(parser.parse_args()), ensure_ascii=False, allow_nan=False))
+    except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError,
+            requests.RequestException, phonenumbers.NumberParseException) as exc:
+        # Network exceptions can contain request parameters. Do not print them.
+        print("Permintaan gagal. Periksa input, konfigurasi dan ketersediaan sumber. "
+              f"({type(exc).__name__})", file=sys.stderr)
+        sys.exit(1)

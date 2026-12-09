@@ -2,7 +2,7 @@
 
 A fully loaded, production-ready deployment of [Hermes Agent](https://github.com/NousResearch/hermes-agent) by Nous Research — the self-improving AI agent that remembers you, writes its own skills, runs scheduled jobs and talks to you on Telegram/Discord.
 
-This repo doesn't fork Hermes. It runs the **official `nousresearch/hermes-agent:stable` image** with a curated profile on top, so `docker compose pull` always gets you upstream's latest stable release.
+The project builds on the official Hermes image and adds OSINT dependencies. See the [integration guide and deployment workflow](docs/osint.md).
 
 ## What makes it "super"
 
@@ -94,7 +94,7 @@ Open the [Render Blueprint](https://dashboard.render.com/blueprint/new?repo=http
 | Web dashboard | `ssh -L 9119:localhost:9119 you@server`, open <http://localhost:9119>, log in as `admin` with `HERMES_DASHBOARD_BASIC_AUTH_PASSWORD` from `.env` |
 | OpenAI-compatible API | `http://localhost:8642/v1` (same SSH tunnel, port 8642), `Authorization: Bearer $API_SERVER_KEY`, model `hermes-agent` |
 | Switch models | `docker compose exec -it hermes hermes model` |
-| Upgrade Hermes | `docker compose pull && docker compose up -d` |
+| Upgrade Hermes | `docker compose build --pull && docker compose up -d --no-build` |
 | Back up everything | `docker compose exec hermes hermes backup` (or copy `./data`) |
 
 ## Layout
